@@ -306,6 +306,36 @@ assert.equal(add("10", 5), 15); // قبل التصليح كانت النتيجة
 - BPS، عن بحث Thorsteinson 2011: https://www.bps.org.uk/research-digest/extreme-numbers-influence-initial-salary-offers
 - OfferZen، رواتب العمل عن بعد: https://www.offerzen.com/blog/ways-companies-benchmark-remote-salaries
 
+
+### 10. شو الفرق بين Authentication وAuthorization؟ (Interview // 06)
+
+**جملة الجواب:** Authentication بتحدد مين إنت، وAuthorization بتحدد شو مسموح لك تعمل.
+
+**الجواب القوي:**
+"Authentication بتتحقق من هويتك، زي تسجيل الدخول. وAuthorization بتحدد شو مسموح لك بعد ما عرفوك، زي صلاحية أدمن أو مستخدم عادي. مثال: باج الشركة بيفتح باب المبنى، وما بيفتح غرفة السيرفرات. وبالـ API الأولى بترجع 401 والثانية 403."
+
+**جواب ضعيف شائع:** "الاتنين تسجيل دخول." صحيح جزئياً: الاتنين بيصيروا بنفس الطلب، بس Authorization مش تسجيل دخول، هي فحص صلاحيات.
+
+**مثال بالكود (جربته):** طلب DELETE /users/5 على سيرفر Node:
+- بدون توكن: 401
+- توكن غلط: 401
+- توكن مستخدم عادي: 403
+- توكن أدمن: 200
+
+**أسئلة متابعة:**
+1. "شو الفرق بين 401 و403؟" 401 يعني الطلب ما معه بيانات دخول صالحة، وتسجيل الدخول ممكن يصلحه. 403 يعني السيرفر عرفك ورفض ينفذ الطلب لأن صلاحياتك ما بتسمح، وإعادة تسجيل الدخول ما بتغير.
+2. "ليش أحياناً السيرفر بيرجع 404 بدل 403؟" أحياناً السيرفر بيستخدم 404 عشان ما يكشف إن المورد موجود.
+3. "أي واحدة بتجي أول؟" Authentication، لأن النظام لازم يعرف مين إنت قبل ما يقرر شو بتاخد.
+
+**خطأ شائع:** تفحص "هل سجل دخول؟" وتنسى تفحص "هل مسموح له؟". فشل الصلاحيات اسمه Broken Access Control، وهو A01 بقائمة OWASP Top 10 لنسخة 2025.
+
+**المصادر:**
+- MDN، كود 401: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/401
+- MDN، كود 403: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/403
+- Auth0، التعريف: https://auth0.com/docs/application-auth
+- IBM، الترتيب: https://www.ibm.com/blog/authentication-vs-authorization
+- OWASP A01:2025: https://owasp.org/Top10/2025/A01_2025-Broken_Access_Control/
+
 ---
 
 @ferwanadev
