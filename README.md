@@ -336,6 +336,140 @@ assert.equal(add("10", 5), 15); // قبل التصليح كانت النتيجة
 - IBM، الترتيب: https://www.ibm.com/blog/authentication-vs-authorization
 - OWASP A01:2025: https://owasp.org/Top10/2025/A01_2025-Broken_Access_Control/
 
+### 11. الاستعلام بطيء، شو بتعمل؟ (Interview // 07)
+
+**جملة الجواب:** بقيس الخطة بـ EXPLAIN ANALYZE، وبضيف Index على العمود اللي بالشرط، وبقيس مرة ثانية.
+
+**الجواب القوي:**
+"أول شي بقيس مش بخمّن، فبشغّل EXPLAIN ANALYZE وبشوف إذا الخطة Seq Scan يعني قراءة الجدول كله. بعدين بضيف Index على العمود اللي بالشرط وبقارن الوقت قبل وبعد، ومثلاً على جدول 500 ألف صف نزل الوقت من 35 لأقل من 0.1 مللي ثانية. وبوقف عن إضافة Indexes بدون حاجة، لأن كل Index بيبطّئ الكتابة."
+
+**جواب ضعيف شائع:** "بكبّر السيرفر." صحيح جزئياً: الموارد بتساعد أحياناً، بس ما بتصلح استعلام بيقرا الجدول كله.
+
+**مثال بالكود (جربته على PostgreSQL 16):**
+```sql
+EXPLAIN ANALYZE SELECT * FROM orders WHERE user_id = 4242;
+CREATE INDEX idx_orders_user_id ON orders(user_id);
+EXPLAIN ANALYZE SELECT * FROM orders WHERE user_id = 4242;
+```
+- قبل: Parallel Seq Scan، 35.185 ms
+- بعد: Bitmap Index Scan، 0.081 ms
+- الجدول: 500 ألف صف. تشغيلة وحدة على جهاز التجارب، فالرقم مثال مش قاعدة عامة.
+
+**أسئلة متابعة:**
+1. "في Index على العمود، ليش الاستعلام لسا بطيء؟" غالباً بتستعمل دالة على العمود بالشرط، مثل date(created_at)، والمخطط ما بيستخدم الـ Index. الحل تكتب الشرط كنطاق: created_at >= '2026-03-10' AND created_at < '2026-03-11'. بتجربتي نزل من 53 لـ 2 مللي ثانية.
+2. "شو الفرق بين EXPLAIN وEXPLAIN ANALYZE؟" EXPLAIN بيعرض التقدير بدون تشغيل الاستعلام، وEXPLAIN ANALYZE بيشغله فعلياً وبيعرض الأرقام الحقيقية جنب التقدير.
+3. "غير الـ Index، شو بتجرب؟" بتجيب الأعمدة المطلوبة بدل SELECT *، وبتحدد عدد الصفوف بـ LIMIT مع تقسيم لصفحات. (تجربة SQLite: عمودين بدل الكل 76.7 مقابل 142.7 ms. LIMIT 20 بدل كل الصفوف 0.2 مقابل 314 ms.)
+
+**خطأ شائع:** إضافة Index بدون فحص الخطة، أو على كل عمود. الـ Indexes الكثيرة بتبطّئ الكتابة.
+
+**المصادر:**
+- PostgreSQL docs، Using EXPLAIN: https://www.postgresql.org/docs/18/using-explain.html
+- sql-academy.org، SQL Query Optimization: 10 Ways to Speed Up a Slow Query
+- techinterview.org، Reading query plans when your SQL runs too slow
+- coddykit.com، Spotting and Fixing Slow Queries
+- mimo.org، How to Optimize SQL Queries
+- codesignal.com، Optimizing a Database Query for Performance
+
+
+### 12. شو يعني Idempotent؟ (Interview // 08)
+
+**جملة الجواب:** الطلب Idempotent إذا تكراره ما بيغيّر النتيجة. GET وPUT وDELETE هيك، وPOST لا، وبالدفع بنضيف Idempotency-Key.
+
+**الجواب القوي:**
+"الطلب Idempotent إذا تكراره بيعطي نفس الأثر على السيرفر مثل طلب واحد، والمهم النتيجة مش عدد مرات التنفيذ. GET وPUT وDELETE هيك، وPOST لا، فتكراره ممكن ينشئ سجل ثاني. وبالدفع والطلبات بنرسل Idempotency-Key مع POST، والسيرفر بيحفظ المفتاح مع الرد وبيرجع نفس الرد عند التكرار."
+
+**جواب ضعيف شائع:** "الطلب بيتنفذ مرة وحدة بس." قريب، بس المعنى هو النتيجة، مش عدد التنفيذ.
+
+**مثال (تجربتي على خادم Node تجريبي):**
+- POST /orders مرتين: طلبين.
+- PUT /orders/7 مرتين: طلب واحد.
+- POST /orders مع Idempotency-Key واحد مرتين: طلب واحد.
+- تشغيلة وحدة على خادم تجريبي بالذاكرة، عرض للتعريف مش اكتشاف.
+
+**أسئلة متابعة:**
+1. "شو بيصير لو وصل الطلبين بنفس اللحظة؟" الفحص ثم الحفظ عمليتين منفصلتين، فلازم قيد فريد (unique constraint) أو transaction.
+2. "كم مدة نحتفظ بالمفتاح؟" أطول من وقت إعادة المحاولة الفعلي عند العميل.
+3. "PATCH Idempotent؟" مش مضمون (MDN).
+
+**خطأ شائع:** افتراض إن كل PUT على أي سيرفر آمن، لأن السيرفر ممكن يكسر الوعد. وغلطة ثانية: الفحص "الطلب موجود بالقاعدة" بدون حماية من طلبين متزامنين.
+
+**المصادر:**
+- MDN، PUT: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Methods/PUT
+- MDN، Idempotent: https://developer.mozilla.org/en-US/docs/Glossary/Idempotent
+- HackerNoon، Idempotency Explained: https://hackernoon.com/idempotency-explained-how-payment-apis-prevent-duplicate-charges
+- Coding Shuttle، Idempotency in APIs: https://codingshuttle.com/low-level-system-design-lld-handbook/idempotency-in-ap-is
+
+
+### 13. شو هي مشكلة N+1؟ (Interview // 09)
+
+**جملة الجواب:** N+1 يعني استعلام للقائمة وبعده استعلام لكل عنصر، وحلها جلب العلاقات مرة وحدة.
+
+**الجواب القوي:**
+"الكود بيعمل استعلام لجلب القائمة، وبعدين استعلام لكل عنصر لجلب علاقته، فعدد الاستعلامات بيزيد مع عدد العناصر. مية مقال معناها 101 استعلام، حتى لو الكتّاب عشرين بس. الحل جلب العلاقات مرة وحدة، وبـ Mongoose هاد populate اللي بيعمل استعلامين بدل 101."
+
+**جواب ضعيف شائع:** "الداتابيز بطيئة، بكبّر السيرفر أو بحط كاش." التشخيص غلط، المشكلة بعدد الاستعلامات.
+
+**خطأ شائع:** استدعاء populate جوّا اللوب. بيعطي 101 استعلام برضو.
+
+**أسئلة متابعة:**
+1. "هل populate هو join؟" لا، Mongoose بينفذ استعلام ثاني ويدمج النتيجة. البديل aggregation مع $lookup.
+2. "لو بدي limit لكل مقال؟" خيار perDocumentLimit بينفذ استعلام لكل مقال (وثائق Mongoose).
+3. "هل المشكلة بس بـ Mongoose؟" لا، بكل الـ ORMs، وحلها eager loading.
+
+**المصادر:**
+- Mongoose docs، populate: https://mongoosejs.com/docs/populate
+- Mongoose GitHub discussion 12589: https://github.com/Automattic/mongoose/discussions/12589
+- Mongoose FAQ: https://mongoosejs.com/docs/faq
+- OpenReplay، Understanding the N+1 Query Problem: https://blog.openreplay.com/n-1-query-problem
+- Educative، N+1 selects problem in ORM: https://educative.io/answers/whats-the-np1-selects-problem-in-orm
+
+
+### 14. شو هي Race Condition؟ (Interview // 10)
+
+**جملة الجواب:** Race Condition معناها إن النتيجة بتعتمد على توقيت عمليات بتلمس نفس البيانات، ولما الفحص والخصم بخطوتين، طلبين بنفس اللحظة بيكسروا النتيجة.
+
+**الجواب القوي:**
+"لما طلبين بيوصلوا بنفس اللحظة، كل واحد بيقرا المخزون قبل ما التاني يخصم، فالاتنين بيشوفوا قطعة وبيخصموا. النتيجة قطعة بتنباع مرتين والمخزون بينزل تحت الصفر، واسمها Race Condition. الحل إن الفحص والخصم يصيروا بأمر واحد، وبـ MongoDB هاد findOneAndUpdate بشرط stock أكبر من صفر."
+
+**جواب ضعيف شائع:** "بفحص المخزون وإذا في قطعة بخصمها." صح لشخص واحد، وغلط تحت طلبين بنفس اللحظة.
+
+**مثال بالكود (جربته على MongoDB حقيقي بجهازي):**
+```js
+async function weak(id) {
+  const item = await Item.findById(id);
+  if (item.stock > 0) {
+    await Item.updateOne({ _id: id }, { $inc: { stock: -1 } });
+    await Order.create({ itemId: id });
+  }
+}
+
+async function strong(id) {
+  const item = await Item.findOneAndUpdate(
+    { _id: id, stock: { $gt: 0 } },
+    { $inc: { stock: -1 } }
+  );
+  if (item) await Order.create({ itemId: id });
+}
+```
+- الغلط: طلبين بنفس اللحظة والمخزون 1. النتيجة: المخزون -1 وطلبين، بـ 20 تشغيل من 20.
+- الصح: المخزون 0 وطلب واحد، بـ 20 تشغيل من 20. الطلب التاني بيرجع null.
+- البيئة: Node v26، Mongoose 9.13.4، MongoDB 8.3 على جهازي بدون شبكة، فالتوقيت قريب جداً. على سيرفر بعيد النتيجة ممكن تختلف.
+
+**أخطاء شائعة:**
+1. الظن إن Node بخيط واحد فما في مشكلة. الـ await بتخلي طلب تاني يدخل بين القراءة والخصم.
+2. الاختبار بطلب واحد. الخطأ ما بيطلع إلا مع طلبين متزامنين، ومرات بتظبط ومرات لا.
+3. `item.stock -= 1; await item.save()`. Mongoose بيرسل `$set` بقيمة مطلقة، فالمخزون بيطلع 0 (يبان سليم) لكن الطلبات 2. الخطأ بيختبي. (جربتها: 20 من 20 على جهازي.)
+
+**أسئلة متابعة:**
+1. "بـ SQL كيف؟" `UPDATE products SET stock = stock - 1 WHERE id = ? AND stock > 0` ثم فحص عدد الصفوف المتأثرة، أو `SELECT ... FOR UPDATE` داخل transaction.
+2. "لو في أكتر من قطعة بالطلب؟" نفس الفكرة بشرط `stock: { $gte: qty }` و`$inc: { stock: -qty }`. (منطق، ما جربته.)
+3. "وإذا المنتج بأكتر من خادم؟" الكتابة ذرية على مستوى المستند الواحد بـ MongoDB، فالأمر الواحد بيضل آمن. الأمور الأعقد (طلب بعدة مستندات) بتحتاج transaction.
+4. "بدائل؟" عمود version (optimistic locking)، أو قفل على السطر.
+
+**المصادر:**
+- MongoDB docs، Atomicity of write operations: https://www.mongodb.com/docs/v6.0/core/write-operations-atomicity/
+- MongoDB docs، db.collection.findOneAndUpdate
+
 ---
 
 @ferwanadev
