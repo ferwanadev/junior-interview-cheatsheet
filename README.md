@@ -509,6 +509,43 @@ async function strong(id) {
 - Enhancv: https://enhancv.com/blog/how-to-answer-why-should-we-hire-you
 - Indeed: https://www.indeed.com/hire/c/info/why-should-we-hire-you-interview-question
 
+### 16. عندك أسئلة لنا؟ (Interview // 12)
+
+**جملة الجواب:** قول نعم، واسأل 2 لـ 3 أسئلة مفتوحة جهزتها قبل المقابلة، عن الشغل اليومي والتوقعات والتعلّم.
+
+**القالب:**
+"نعم. [سؤال عن شغلك اليومي]؟ [سؤال عن توقعاتهم منك]؟ [سؤال عن تعلّمك وتطورك]؟"
+
+**مثال: ثلاثة أسئلة جاهزة (مثال، غيّرها لدورك)**
+1. "كيف بتعرفوا شو بيشتغل المطور كل يوم؟"
+2. "شو بتتوقعوا من المطور الجديد بأول تلات شهور؟"
+3. "كيف الشركة بتساعد المطور يتعلم ويتطور؟"
+
+**جواب ضعيف شائع:** "لا، شكراً. كل شي واضح." صح كأدب، بس بيبين قلة اهتمام، لأن السؤال بيقيس اهتمامك وتحضيرك.
+
+**أخطاء شائعة:**
+1. سؤال الراتب والإجازات بأول مقابلة، إلا إذا هم فتحوا الموضوع.
+2. سؤال جاوبوه قبل بالمقابلة.
+3. أسئلة شخصية عن المحاور.
+4. الوصول للمقابلة بدون ولا سؤال جاهز.
+
+**أسئلة متابعة:**
+1. "شو لو جاوبوا كل أسئلتي بالمقابلة؟" قول إنهم غطّوها، واسأل عن شي أعمق. (رأي، مش من مصدر.)
+2. "كم سؤال أسأل؟" اتنين لتلاتة.
+3. "متى أسأل عن الراتب؟" لما هم يفتحوا الموضوع.
+
+**ملاحظة:** السؤال رقم 2 بالمثال صياغة مقترحة، مش جملة حرفية من مصدر.
+
+**المصادر:**
+- Monster: https://www.monster.com/career-advice/interviewing/do-you-have-any-questions-for-me
+- Tech Interview Handbook: https://www.techinterviewhandbook.org/questions-to-ask
+- KES: https://kes.bc.ca/?p=9778
+- Wake Forest OPCD: https://opcd.wfu.edu/land-it/learn-to-interview/questions-ask-interviewer
+- Fidelity: https://jobs.fidelity.com/?p=20868
+- freeCodeCamp: https://www.freecodecamp.org/news/how-to-interview-as-a-developer-candidate-b666734f12dd
+- IEEE Spectrum: https://spectrum.ieee.org/reverse-interview
+- SEEK: https://www.seek.co.nz/career-advice/article/interview-questions-do-you-have-any-questions-for-us
+
 ---
 
 @ferwanadev
